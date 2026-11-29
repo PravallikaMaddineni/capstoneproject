@@ -1,0 +1,43 @@
+server:
+  port: ${SERVER_PORT:8081}
+
+spring:
+  application:
+    name: healthBacked
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:healthdb}?createDatabaseIfNotExist=true&connectTimeout=2000&socketTimeout=5000&autoReconnect=true}
+    username: ${SPRING_DATASOURCE_USERNAME:appuser}
+    password: ${SPRING_DATASOURCE_PASSWORD:appsecret}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      pool-name: HikariPool-Health
+      maximum-pool-size: 5
+      minimum-idle: 5
+      connection-timeout: 2000
+      idle-timeout: 300000
+      max-lifetime: 900000
+      register-mbeans: true
+
+app:
+  pool:
+    type: ${POOL_TYPE:hikari}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus,metrics
+  endpoint:
+    health:
+      show-details: always
+    prometheus:
+      enabled: true
+  metrics:
+    tags:
+      # Lets Grafana distinguish backend1 from backend2
+      instance: "${SERVER_PORT:8081}"
+      application: "${spring.application.name}"
+
+logging:
+  level:
+    root: INFO

@@ -1,0 +1,31 @@
+global:
+  scrape_interval: 5s        # How often to scrape targets
+  evaluation_interval: 5s    # How often to evaluate rules
+
+rule_files:
+  - "alert_rules.yml"
+
+scrape_configs:
+
+  # ── Spring Boot backend instances ──────────────────────────────────────────
+  # Scrapes /actuator/prometheus on each backend (exposed by Micrometer)
+  - job_name: 'backend1'
+    static_configs:
+      - targets: ['backend1:8081']
+    metrics_path: '/actuator/prometheus'
+    scrape_interval: 5s
+
+  - job_name: 'backend2'
+    static_configs:
+      - targets: ['backend2:8082']
+    metrics_path: '/actuator/prometheus'
+    scrape_interval: 5s
+
+  # ── HAProxy stats / Prometheus exporter ────────────────────────────────────
+  # HAProxy's built-in Prometheus exporter endpoint (available on :8405/metrics
+  # when stats + prometheus is enabled in the HAProxy config).
+  - job_name: 'haproxy'
+    static_configs:
+      - targets: ['haproxy:8405']
+    metrics_path: '/metrics'
+    scrape_interval: 5s

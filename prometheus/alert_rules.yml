@@ -1,0 +1,20 @@
+groups:
+  - name: capstone_health_alerts
+    rules:
+      - alert: BackendDown
+        expr: haproxy_server_status{proxy="app_backends",svname=~"backend1|backend2"} == 0
+        for: 10s
+        labels:
+          severity: critical
+        annotations:
+          summary: "HAProxy backend server down"
+          description: "HAProxy reports backend {{ $labels.svname }} has been DOWN for more than 10 seconds."
+
+      - alert: HikariPendingConnections
+        expr: pool_waiting_threads > 0 or hikaricp_connections_pending > 0
+        for: 5s
+        labels:
+          severity: warning
+        annotations:
+          summary: "Hikari connection pool starvation / pending threads"
+          description: "Instance {{ $labels.instance }} has threads awaiting DB connections for more than 5 seconds."

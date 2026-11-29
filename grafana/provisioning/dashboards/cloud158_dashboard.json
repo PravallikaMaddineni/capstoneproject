@@ -1,0 +1,394 @@
+{
+  "__inputs": [],
+  "__requires": [
+    { "type": "grafana", "id": "grafana", "name": "Grafana", "version": "10.0.0" },
+    { "type": "datasource", "id": "prometheus", "name": "Prometheus", "version": "1.0.0" }
+  ],
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": { "type": "grafana" },
+        "enable": true,
+        "hide": false,
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      },
+      {
+        "datasource": { "type": "prometheus", "uid": "prometheus" },
+        "enable": true,
+        "hide": false,
+        "iconColor": "rgba(255, 60, 60, 1)",
+        "name": "Fault Start & End (Exhaust / Reset)",
+        "expr": "changes(pool_fault_injected[1m]) > 0",
+        "step": "5s",
+        "titleFormat": "Fault Event",
+        "textFormat": "Fault toggled (/fault/exhaust-pool or /fault/reset) on {{job}}"
+      }
+    ]
+  },
+  "description": "CLOUD-158 — Load Balancer Health Checking That Reflects Real Service Capability. Shows pool capacity, request success/error rates, and HAProxy backend health per instance.",
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "panels": [
+
+    {
+      "id": 1,
+      "type": "row",
+      "title": "🏥 Pool Capacity & Hikari CP State",
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 },
+      "collapsed": false
+    },
+
+    {
+      "id": 2,
+      "title": "Available Pool Permits — backend1",
+      "type": "gauge",
+      "description": "Free slots in the dependency pool. Drops to 0 when fault is injected. Deep check returns 503 at 0.",
+      "gridPos": { "h": 8, "w": 6, "x": 0, "y": 1 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "min": 0, "max": 5,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red",    "value": 0 },
+              { "color": "yellow", "value": 1 },
+              { "color": "green",  "value": 3 }
+            ]
+          },
+          "color": { "mode": "thresholds" },
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "orientation": "auto", "showThresholdLabels": true, "showThresholdMarkers": true },
+      "targets": [
+        {
+          "expr": "pool_available_permits{job=\"backend1\"}",
+          "legendFormat": "backend1 free permits",
+          "refId": "A"
+        }
+      ]
+    },
+
+    {
+      "id": 3,
+      "title": "Available Pool Permits — backend2",
+      "type": "gauge",
+      "description": "Free slots in the dependency pool. Drops to 0 when fault is injected. Deep check returns 503 at 0.",
+      "gridPos": { "h": 8, "w": 6, "x": 6, "y": 1 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "min": 0, "max": 5,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red",    "value": 0 },
+              { "color": "yellow", "value": 1 },
+              { "color": "green",  "value": 3 }
+            ]
+          },
+          "color": { "mode": "thresholds" },
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "orientation": "auto", "showThresholdLabels": true, "showThresholdMarkers": true },
+      "targets": [
+        {
+          "expr": "pool_available_permits{job=\"backend2\"}",
+          "legendFormat": "backend2 free permits",
+          "refId": "A"
+        }
+      ]
+    },
+
+    {
+      "id": 4,
+      "title": "Fault Injection Status",
+      "type": "stat",
+      "description": "1 = fault injected (pool exhausted). 0 = normal. Updated in real-time from /fault/exhaust-pool and /fault/reset.",
+      "gridPos": { "h": 8, "w": 6, "x": 12, "y": 1 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            { "type": "value", "options": { "0": { "text": "NORMAL", "color": "green" }, "1": { "text": "FAULT ACTIVE", "color": "red" } } }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": 0 },
+              { "color": "red",   "value": 1 }
+            ]
+          },
+          "color": { "mode": "thresholds" }
+        },
+        "overrides": []
+      },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "orientation": "auto", "textMode": "auto", "colorMode": "background" },
+      "targets": [
+        {
+          "expr": "pool_fault_injected{job=\"backend1\"}",
+          "legendFormat": "backend1",
+          "refId": "A"
+        },
+        {
+          "expr": "pool_fault_injected{job=\"backend2\"}",
+          "legendFormat": "backend2",
+          "refId": "B"
+        }
+      ]
+    },
+
+    {
+      "id": 5,
+      "title": "Hikari Connections (Active / Idle / Pending)",
+      "type": "timeseries",
+      "description": "Real HikariCP connection states: active in-use, idle available, and pending waiting threads.",
+      "gridPos": { "h": 8, "w": 6, "x": 18, "y": 1 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "custom": { "lineWidth": 2, "fillOpacity": 20, "drawStyle": "line", "pointSize": 4 },
+          "color": { "mode": "palette-classic" }
+        },
+        "overrides": []
+      },
+      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } },
+      "targets": [
+        {
+          "expr": "pool_active_connections",
+          "legendFormat": "{{job}} active",
+          "refId": "A"
+        },
+        {
+          "expr": "pool_idle_connections",
+          "legendFormat": "{{job}} idle",
+          "refId": "B"
+        },
+        {
+          "expr": "pool_waiting_threads",
+          "legendFormat": "{{job}} pending",
+          "refId": "C"
+        }
+      ]
+    },
+
+    {
+      "id": 10,
+      "type": "row",
+      "title": "📊 KPI-1 & KPI-5 — Request Success / Error Rates & Latency",
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 9 },
+      "collapsed": false
+    },
+
+    {
+      "id": 11,
+      "title": "Work Request Rate (req/s) — per backend",
+      "type": "timeseries",
+      "description": "Rate of /api/work calls per second, split by backend instance.",
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 10 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "custom": { "lineWidth": 2, "fillOpacity": 10, "drawStyle": "line" },
+          "color": { "mode": "palette-classic" }
+        },
+        "overrides": []
+      },
+      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } },
+      "targets": [
+        {
+          "expr": "rate(work_requests_total{job=\"backend1\"}[30s])",
+          "legendFormat": "backend1 total",
+          "refId": "A"
+        },
+        {
+          "expr": "rate(work_requests_total{job=\"backend2\"}[30s])",
+          "legendFormat": "backend2 total",
+          "refId": "B"
+        }
+      ]
+    },
+
+    {
+      "id": 12,
+      "title": "KPI-5 — Error Rate (%) — per backend",
+      "type": "timeseries",
+      "description": "Percentage of /api/work calls that fail (503 — pool exhausted). Spikes on shallow check, contained on deep check.",
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 10 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "custom": { "lineWidth": 2, "fillOpacity": 15, "drawStyle": "line" },
+          "color": { "mode": "palette-classic" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green",  "value": 0  },
+              { "color": "yellow", "value": 10 },
+              { "color": "red",    "value": 30 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } },
+      "targets": [
+        {
+          "expr": "100 * rate(work_requests_failure{job=\"backend1\"}[30s]) / clamp_min(rate(work_requests_total{job=\"backend1\"}[30s]), 0.001)",
+          "legendFormat": "backend1 error %",
+          "refId": "A"
+        },
+        {
+          "expr": "100 * rate(work_requests_failure{job=\"backend2\"}[30s]) / clamp_min(rate(work_requests_total{job=\"backend2\"}[30s]), 0.001)",
+          "legendFormat": "backend2 error %",
+          "refId": "B"
+        }
+      ]
+    },
+
+    {
+      "id": 13,
+      "title": "KPI-6 — Request Latency p95 (ms) — /api/work",
+      "type": "timeseries",
+      "description": "95th-percentile latency for /api/work calls.",
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 10 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "custom": { "lineWidth": 2, "fillOpacity": 10, "drawStyle": "line" },
+          "color": { "mode": "palette-classic" }
+        },
+        "overrides": []
+      },
+      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(http_server_requests_seconds_bucket{uri=\"/api/work\"}[1m])) by (le, job)) * 1000",
+          "legendFormat": "{{job}} p95 ms",
+          "refId": "A"
+        }
+      ]
+    },
+
+    {
+      "id": 20,
+      "type": "row",
+      "title": "🔀 HAProxy — Backend Health & Probe Comparison",
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 18 },
+      "collapsed": false
+    },
+
+    {
+      "id": 21,
+      "title": "HAProxy Backend Status per Server (UP=1 / DOWN=0)",
+      "type": "stat",
+      "description": "HAProxy's active status per server in app_backends.",
+      "gridPos": { "h": 6, "w": 8, "x": 0, "y": 19 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            { "type": "value", "options": { "0": { "text": "DOWN ❌", "color": "red" }, "1": { "text": "UP ✅", "color": "green" } } }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red",   "value": 0 },
+              { "color": "green", "value": 1 }
+            ]
+          },
+          "color": { "mode": "thresholds" }
+        },
+        "overrides": []
+      },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "orientation": "auto", "textMode": "auto", "colorMode": "background" },
+      "targets": [
+        {
+          "expr": "haproxy_server_status{proxy=\"app_backends\"}",
+          "legendFormat": "{{server}}",
+          "refId": "A"
+        }
+      ]
+    },
+
+    {
+      "id": 22,
+      "title": "Shallow vs Deep Health-Check Probe Outcomes",
+      "type": "timeseries",
+      "description": "Shallow check only probes process HTTP 200, while deep check probes pool permits (failing with 503 on exhaustion).",
+      "gridPos": { "h": 6, "w": 8, "x": 8, "y": 19 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "custom": { "lineWidth": 2, "fillOpacity": 15 },
+          "color": { "mode": "palette-classic" }
+        },
+        "overrides": []
+      },
+      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } },
+      "targets": [
+        {
+          "expr": "haproxy_server_check_status{proxy=\"app_backends\"}",
+          "legendFormat": "{{server}} check status",
+          "refId": "A"
+        },
+        {
+          "expr": "pool_available_permits",
+          "legendFormat": "{{job}} pool permits",
+          "refId": "B"
+        }
+      ]
+    },
+
+    {
+      "id": 23,
+      "title": "HAProxy — Health Check Failures Total",
+      "type": "timeseries",
+      "description": "Cumulative health check failures per backend.",
+      "gridPos": { "h": 6, "w": 8, "x": 16, "y": 19 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": { "lineWidth": 2, "fillOpacity": 10 },
+          "color": { "mode": "palette-classic" }
+        },
+        "overrides": []
+      },
+      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } },
+      "targets": [
+        {
+          "expr": "haproxy_server_check_failures_total{proxy=\"app_backends\"}",
+          "legendFormat": "{{server}} check failures",
+          "refId": "A"
+        }
+      ]
+    }
+
+  ],
+  "refresh": "5s",
+  "schemaVersion": 38,
+  "tags": ["cloud-158", "capstone", "haproxy", "spring-boot", "hikari"],
+  "templating": { "list": [] },
+  "time": { "from": "now-10m", "to": "now" },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "CLOUD-158 — LB Health Check Monitoring",
+  "uid": "cloud158-lb-health",
+  "version": 2
+}

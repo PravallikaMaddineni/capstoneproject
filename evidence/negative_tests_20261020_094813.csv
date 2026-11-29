@@ -1,0 +1,3 @@
+timestamp,test_id,description,expected,observed,recovery_time_sec,status
+2026-10-20 09:48:14,NT5,Active HAProxy Config Detection,deep,deep,0.00,PASS
+2026-10-20 09:48:16,NT4,MySQL 30s Outage Fail-Closed and Recovery,Fail-closed during outage with clean recovery within 15s,"Fail-closed observed (all 503 during outage); 0 request duplicates; clean recovery in 4.15s",4.15,PASS
